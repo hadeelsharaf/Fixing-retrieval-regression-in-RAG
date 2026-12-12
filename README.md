@@ -1,8 +1,20 @@
-# Q2 — Retrieval Regression: Diagnosis, Fix, Monitoring
+# Fixing a RAG retrieval regression: duplicates and stale results
 
-Lead Data Engineer trial task for **Ivy** (Fenwick AI). This repo answers
-**Question 2** only: agents reported Ivy surfacing already-resolved maintenance
-issues and duplicate entries for the same ticket.
+A case study from a Lead Data Engineer trial task for **Ivy** (Fenwick AI). This repo answers **Question 2**.
+
+## Case study
+
+**Problem.** Agents reported that Ivy showed maintenance issues that were already resolved, and duplicate entries for the same ticket.
+
+**Approach.**
+- Found two independent root causes. Duplicates: every ingest made a new random `uuid4()` vector ID. Stale results: the vector metadata had no status field, so retrieval had nothing to filter on.
+- Fixed both with a minimal change: a deterministic vector ID from `ticket_id`, new `resolved` and `updated_at` metadata fields, and a metadata-only `resolve_ticket()` path, so closing a ticket needs no new embedding call.
+- Designed four monitoring checks: a daily duplication check, a daily stale-hit check, a CI idempotency test, and a daily freshness-lag check.
+- Wrote a short non-technical update for the founders.
+
+**Result.** Retrieval can now filter on `metadata.resolved == False`, and upserts are idempotent. The duplication check alone would have caught the original bug on day one.
+
+**What it shows.** Root cause analysis, small production-style fixes, data quality monitoring, and explaining a technical problem to non-technical leaders.
 
 > **Two-repo submission.** Q1 — the data architecture, the ingestion function,
 > and the lease-expiry retrieval query — lives in
